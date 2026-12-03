@@ -18,6 +18,9 @@
       - tea # Gitea/Forgejo CLI
       - tectonic
       - mise
+      # OpenSSH 10.6+ for post-quantum ssh-mldsa44-ed25519 host keys; macOS
+      # ships 10.5. Comes first in PATH, and git is pointed at it below.
+      - openssh
     tappi_version: "1.2.0"
     tappi_checksum: sha256:db3a06754dd08f0c13bda9b88583f61111d7976d939b474a47b27a48c9c0d748
     homebrew_taps: []
@@ -410,6 +413,10 @@
 
           Host *
             IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+            # Hybrid post-quantum key exchange only. Without this, /usr/bin/ssh
+            # follows /etc/ssh/crypto.conf, which puts classical
+            # ecdh-sha2-nistp256 first.
+            KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
 
     - name: Configure macOS defaults
       community.general.osx_defaults:
@@ -496,6 +503,8 @@
           value: "/Applications/1Password.app/Contents/MacOS/op-ssh-sign",
         }
         - { name: commit.gpgsign, value: "true" }
+        # GUI apps get /usr/bin in front of Homebrew; git must use OpenSSH 10.6.
+        - { name: core.sshCommand, value: "/opt/homebrew/bin/ssh" }
 
     - name: Write .zprofile
       ansible.builtin.copy:
